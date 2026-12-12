@@ -113,9 +113,20 @@ class _A extends Fake implements MusicApi {
       PlayUrl(url: 'https://example.com/a.mp3', hash: song.hash);
 }
 
-class _Auth extends ChangeNotifier implements AuthController {
+class _Auth extends Fake implements AuthController {
+  final _listeners = <VoidCallback>[];
   @override
   bool isLiked(Song song) => false;
+  @override
+  bool get isLoggedIn => false;
+  @override
+  bool get hasListeners => _listeners.isNotEmpty;
+  @override
+  void addListener(VoidCallback listener) => _listeners.add(listener);
+  @override
+  void removeListener(VoidCallback listener) => _listeners.remove(listener);
+  @override
+  void dispose() {}
 }
 
 class _Session extends Fake implements AudioSession {
