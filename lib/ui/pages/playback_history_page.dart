@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../widgets/liquid_glass_ui.dart';
 import '../widgets/favorite_button.dart';
@@ -238,7 +239,7 @@ class _HistorySongRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return AnimatedBuilder(
+    final row = AnimatedBuilder(
       animation: player,
       builder: (context, _) {
         final active = player.currentSong?.hash == song.hash;
@@ -405,7 +406,13 @@ class _HistorySongRow extends StatelessWidget {
           ),
         );
       },
-    );
+    )
+    // 随播放进度高频重建的行在 Windows 上隔离语义树，规避引擎 AXTree 竞态崩溃；
+    // 其他平台保留语义以不影响无障碍。
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+      return ExcludeSemantics(child: row);
+    }
+    return row;;
   }
 }
 
