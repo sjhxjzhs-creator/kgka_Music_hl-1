@@ -412,7 +412,7 @@ class _HistorySongRow extends StatelessWidget {
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
       return ExcludeSemantics(child: row);
     }
-    return row;;
+    return row;
   }
 }
 
