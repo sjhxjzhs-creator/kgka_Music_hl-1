@@ -58,12 +58,21 @@ jobs:
             Write-Host "  ✓ $f ($((Get-Item $f).Length) bytes)"
           }
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
-          flutter-version: '3.47.2'
-          cache: true
+      # windows runner 的 Git bash 无 unzip，subosito/flutter-action 缓存未命中时
+      # 会 exit 127；改用 PowerShell Expand-Archive 手动安装官方 stable zip。
+      - name: Setup Flutter (manual)
+        shell: pwsh
+        run: |
+          $json = Invoke-RestMethod 'https://storage.googleapis.com/flutter_infra_release/releases/releases_windows.json'
+          $h = $json.current_release.stable
+          $rel = $json.releases | Where-Object { $_.hash -eq $h } | Select-Object -First 1
+          $url = 'https://storage.googleapis.com/flutter_infra_release/releases/' + $rel.archive
+          Write-Host "Flutter $($rel.version) <- $url"
+          $zip = Join-Path $env:RUNNER_TEMP 'flutter.zip'
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath 'C:\flutter' -Force
+          Add-Content -Path $env:GITHUB_PATH -Value 'C:\flutter\flutter\bin'
+          flutter --version
 
       - name: Disable Flutter analytics
         run: |
