@@ -261,6 +261,9 @@ class PlayerController extends ChangeNotifier {
     Future<AudioSession> Function()? audioSessionProvider,
   }) : _audioSessionProvider =
            audioSessionProvider ?? (() => AudioSession.instance) {
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!_firstFrameCompleter.isCompleted) _firstFrameCompleter.complete();
+    });
     final settingsRestore = _restoreSettings();
     unawaited(settingsRestore);
     unawaited(_superLyric.registerPublisher());
@@ -405,6 +408,7 @@ class PlayerController extends ChangeNotifier {
   /// 新的重建/用户换队列使旧重建失效。
   int _queueRebuildSerial = 0;
   Future<void> _sourceChangeTail = Future<void>.value();
+  final Completer<void> _firstFrameCompleter = Completer<void>();
   bool _isPersonalFmActive = false;
   bool _isLoadingPersonalFm = false;
   int _personalFmRequestSerial = 0;
@@ -3371,6 +3375,15 @@ class PlayerController extends ChangeNotifier {
         if (requestSerial != _playRequestSerial) return;
         if (playUrl.url.isEmpty) return;
         url = playUrl.url;
+      }
+
+      // Windows：启动早期原生 MediaPlayer/COM 尚未就绪，恢复预加载立即 load
+      // 会与平台线程竞态（Windows.Media.dll 访问违例 / 窗口消息循环假死）。
+      // 与首页自启播放一致：等首帧回调 + 300ms 再进入串行加载队列。
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
+        await _firstFrameCompleter.future;
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        if (requestSerial != _playRequestSerial) return;
       }
 
       // 恢复音源与用户主动点歌共用同一串行队列。覆盖安装后，
