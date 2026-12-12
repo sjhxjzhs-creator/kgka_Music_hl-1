@@ -180,13 +180,13 @@ void main() {
   });
 
   tearDown(() async {
+    debugDefaultTargetPlatformOverride = null;
     await Future<void>.delayed(Duration.zero);
     player.dispose();
     theme.dispose();
     await session.interruptions.close();
     await session.noisy.close();
-    await session.devices.close();
-    debugDefaultTargetPlatformOverride = null;
+"    await session.devices.close();
   });
 
   testWidgets('Windows 启动恢复预加载须等原生就绪门控后才 load', (tester) async {
