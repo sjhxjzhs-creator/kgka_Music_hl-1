@@ -193,6 +193,9 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     player.currentSong = song;
 
+    PlayerController.windowsRestoreGateDelay = Duration.zero;
+    addTearDown(() => PlayerController.windowsRestoreGateDelay =
+        const Duration(milliseconds: 300));
     await tester.pumpWidget(const SizedBox.shrink()); // 触发首帧回调
     await tester.runAsync(() async {
       unawaited(player.prepareRestoredSong());
@@ -211,7 +214,8 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: PlaybackHistoryPage(api: api, auth: _Auth(), player: player),
     ));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
 
     expect(
       find.ancestor(
@@ -231,7 +235,8 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: PlaybackHistoryPage(api: api, auth: _Auth(), player: player),
     ));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
 
     expect(
       find.ancestor(
