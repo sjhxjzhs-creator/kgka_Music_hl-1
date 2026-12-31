@@ -409,6 +409,11 @@ class PlayerController extends ChangeNotifier {
   int _queueRebuildSerial = 0;
   Future<void> _sourceChangeTail = Future<void>.value();
   final Completer<void> _firstFrameCompleter = Completer<void>();
+
+  /// Windows 启动恢复预加载的就绪门控等待时长（首帧回调后再等此时长）。
+  /// 测试可置零以避免真实计时等待。
+  @visibleForTesting
+  static Duration windowsRestoreGateDelay = const Duration(milliseconds: 300);
   bool _isPersonalFmActive = false;
   bool _isLoadingPersonalFm = false;
   int _personalFmRequestSerial = 0;
@@ -3381,8 +3386,14 @@ class PlayerController extends ChangeNotifier {
       // 会与平台线程竞态（Windows.Media.dll 访问违例 / 窗口消息循环假死）。
       // 与首页自启播放一致：等首帧回调 + 300ms 再进入串行加载队列。
       if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
-        await _firstFrameCompleter.future;
-        await Future<void>.delayed(const Duration(milliseconds: 300));
+        // 无首帧（后台/无头环境）时 2s 兜底放行，避免恢复路径永久挂起。
+        await _firstFrameCompleter.future.timeout(
+          const Duration(seconds: 2),
+          onTimeout: () {},
+        );
+        if (windowsRestoreGateDelay > Duration.zero) {
+          await Future<void>.delayed(windowsRestoreGateDelay);
+        }
         if (requestSerial != _playRequestSerial) return;
       }
 
