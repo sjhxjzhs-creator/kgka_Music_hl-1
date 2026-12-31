@@ -406,7 +406,7 @@ class _HistorySongRow extends StatelessWidget {
           ),
         );
       },
-    )
+    );
     // 随播放进度高频重建的行在 Windows 上隔离语义树，规避引擎 AXTree 竞态崩溃；
     // 其他平台保留语义以不影响无障碍。
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.windows) {
